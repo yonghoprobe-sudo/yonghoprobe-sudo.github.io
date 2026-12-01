@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FBF4E6">
+<title>오늘의 피클 · 상태 대시보드</title>
+<meta name="description" content="자동 점검·모니터링·일정·결정 대기 항목을 요약한 개인 대시보드입니다. 민감정보는 표시하지 않습니다.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%23FBF4E6'/%3E%3Cg fill='%237CBE3F'%3E%3Crect x='26' y='26' width='48' height='12' rx='6'/%3E%3Crect x='30' y='38' width='12' height='36' rx='6'/%3E%3Crect x='58' y='38' width='12' height='36' rx='6'/%3E%3Crect x='30' y='50' width='40' height='12' rx='6'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+  :root{
+    --cream:#FBF4E6;
+    --cream-2:#F6EBD6;
+    --card:#FFFDF8;
+    --line:#EFE1C7;
+    --ink:#3A3228;
+    --ink-2:#6E6252;
+    --ink-3:#9B8E7C;
+    --green:#6FB535;
+    --green-deep:#4E8B22;
+    --green-soft:#EAF4DE;
+    --amber:#E0A22B;
+    --amber-soft:#FBF0D8;
+    --violet:#8B6BD8;
+    --violet-soft:#F0EAFB;
+    --blue:#4E93C9;
+    --radius:26px;
+    --shadow:0 10px 26px rgba(122,94,44,.08), 0 2px 6px rgba(122,94,44,.05);
+  }
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent;}
+  html,body{margin:0; padding:0;}
+  body{
+    background:
+      radial-gradient(120% 60% at 50% -10%, #FFF9EC 0%, rgba(255,249,236,0) 60%),
+      var(--cream);
+    color:var(--ink);
+    font-family:"Pretendard Variable","Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    line-height:1.5;
+    min-height:100vh;
+  }
+  .app{
+    max-width:480px;
+    margin:0 auto;
+    padding:22px 18px calc(38px + env(safe-area-inset-bottom));
+    position:relative;
+  }
+
+  /* ---------- header ---------- */
+  header.top{
+    display:flex; align-items:flex-start; justify-content:space-between;
+    gap:12px; margin-bottom:16px;
+  }
+  .brand{
+    display:flex; align-items:center; gap:7px;
+    font-size:12.5px; font-weight:700; letter-spacing:.02em;
+    color:var(--ink-2);
+    padding-top:4px;
+  }
+  .brand .pdot{
+    width:16px;height:16px;border-radius:5px;background:var(--green);
+    display:inline-block; position:relative; flex:0 0 auto;
+    box-shadow:inset 0 -2px 0 rgba(0,0,0,.08);
+  }
+  .brand .pdot::before,.brand .pdot::after{
+    content:""; position:absolute; left:3px; right:3px; height:2.5px;
+    background:#fff; border-radius:2px; opacity:.95;
+  }
+  .brand .pdot::before{top:4px;}
+  .brand .pdot::after{top:8.5px;}
+  h1{
+    margin:10px 0 4px; font-size:27px; line-height:1.24;
+    letter-spacing:-.02em; font-weight:800; color:#322A20;
+  }
+  h1 .accent{color:var(--green-deep);}
+  .sub{
+    margin:0; font-size:13px; color:var(--ink-3); font-weight:500;
+  }
+  .help{
+    flex:0 0 auto;
+    width:42px;height:42px;border-radius:50%;
+    border:1px solid var(--line);
+    background:var(--card);
+    color:var(--ink-2); font-size:17px; font-weight:800;
+    font-family:inherit;
+    box-shadow:var(--shadow);
+    cursor:pointer;
+    transition:transform .12s ease, background .12s ease;
+  }
+  .help:active{transform:scale(.94);}
+
+  /* ---------- chips ---------- */
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin:16px 0 0;}
+  .chip{
+    font-family:inherit;
+    display:inline-flex; align-items:center; gap:8px;
+    border:1px solid var(--line);
+    background:var(--card);
+    border-radius:999px;
+    padding:9px 14px 9px 12px;
+    font-size:13px; font-weight:700; color:#4A4034;
+    cursor:pointer;
+    box-shadow:0 2px 6px rgba(122,94,44,.05);
+    transition:transform .12s ease;
+  }
+  .chip:active{transform:scale(.97);}
+  .chip .n{
+    display:inline-flex; align-items:center; justify-content:center;
+    min-width:20px; height:20px; padding:0 5px;
+    border-radius:999px;
+    font-size:11.5px; font-weight:800; letter-spacing:0;
+  }
+  .chip.c1 .n{background:var(--green-soft); color:var(--green-deep);}
+  .chip.c2 .n{background:var(--amber-soft); color:#A97716;}
+  .chip.c3 .n{background:var(--violet-soft); color:#6B4FBE;}
+
+  .guide{
+    margin:16px 2px 18px;
+    font-size:12.5px; line-height:1.65; color:var(--ink-2);
+  }
+  .guide b{color:var(--ink); font-weight:800;}
+
+  /* ---------- hero ---------- */
+  .hero{
+    display:block; width:100%;
+    padding:8px;
+    border:none; border-radius:30px;
+    background:linear-gradient(160deg,#F7E7C8,#F3E0BC 60%,#F7E9CE);
+    box-shadow:0 18px 34px rgba(140,104,44,.13);
+    cursor:pointer; position:relative; overflow:hidden;
+    transition:transform .16s ease;
+  }
+  .hero:active{transform:scale(.988);}
+  .hero .frame{
+    display:block;
+    position:relative; border-radius:24px; overflow:hidden;
+    background:#FBF1DC;
+  }
+  .hero img{display:block; width:100%; height:auto;}
+  .hero picture{display:block;}
+  .hero .cap{
+    position:absolute; left:10px; right:10px; bottom:10px;
+    display:flex; align-items:center; justify-content:space-between; gap:10px;
+    padding:9px 12px;
+    border-radius:14px;
+    background:rgba(255,252,245,.82);
+    backdrop-filter:blur(6px); -webkit-backdrop-filter:blur(6px);
+    border:1px solid rgba(255,255,255,.7);
+    text-align:left;
+  }
+  .hero .cap .t{font-size:12px; font-weight:800; color:#4A4034;}
+  .hero .cap .s{font-size:10.5px; font-weight:600; color:var(--ink-3);}
+  .hero .cap .go{font-size:11px; font-weight:800; color:var(--green-deep); white-space:nowrap;}
+
+  /* ---------- tiles ---------- */
+  .tiles{
+    display:grid; grid-template-columns:1fr 1fr; gap:11px;
+    margin-top:14px;
+  }
+  .tile{
+    font-family:inherit; text-align:left;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:22px;
+    padding:16px 14px 15px;
+    box-shadow:var(--shadow);
+    cursor:pointer;
+    display:flex; flex-direction:column; gap:2px;
+    transition:transform .14s ease;
+    position:relative;
+  }
+  .tile:active{transform:scale(.975);}
+  .tile .ico{
+    width:36px;height:36px;border-radius:13px;
+    display:flex; align-items:center; justify-content:center;
+    margin-bottom:10px;
+  }
+  .tile .ico svg{width:19px;height:19px;display:block;}
+  .tile .val{font-size:21px; font-weight:850; letter-spacing:-.02em; color:#322A20; line-height:1.15;}
+  .tile .val small{font-size:12.5px; font-weight:700; color:var(--ink-3); margin-left:3px;}
+  .tile .lab{font-size:12px; font-weight:800; color:#4A4034; margin-top:1px;}
+  .tile .sm{font-size:11px; font-weight:600; color:var(--ink-3); margin-top:3px; line-height:1.45;}
+  .tile.t1 .ico{background:var(--green-soft); color:var(--green-deep);}
+  .tile.t2 .ico{background:#E9F1F8; color:var(--blue);}
+  .tile.t3 .ico{background:var(--amber-soft); color:#B07E12;}
+  .tile.t4 .ico{background:var(--violet-soft); color:var(--violet);}
+
+  /* ---------- sections ---------- */
+  section.block{margin-top:26px;}
+  .sec-head{
+    display:flex; align-items:center; justify-content:space-between;
+    margin:0 4px 10px;
+  }
+  .sec-head h2{
+    margin:0; font-size:13.5px; font-weight:800; letter-spacing:.01em; color:#3E352A;
+    display:flex; align-items:center; gap:7px;
+  }
+  .sec-head .tag{
+    font-size:10.5px; font-weight:800; color:var(--ink-3);
+    background:#F3E9D6; border-radius:999px; padding:3px 8px;
+  }
+  .rows{display:flex; flex-direction:column; gap:9px;}
+  .row{
+    font-family:inherit; width:100%; text-align:left;
+    display:flex; align-items:center; gap:12px;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:18px;
+    padding:13px 14px;
+    box-shadow:0 4px 12px rgba(122,94,44,.05);
+    cursor:pointer;
+    transition:transform .13s ease, border-color .13s ease;
+  }
+  .row:active{transform:scale(.985);}
+  .row .date{
+    flex:0 0 auto; min-width:58px;
+    font-size:11px; font-weight:800; color:#7A6A54;
+    background:#F7EEDD; border-radius:10px; padding:6px 8px; text-align:center;
+    line-height:1.25;
+  }
+  .row .body{flex:1 1 auto; min-width:0; display:block;}
+  .row .ttl{display:block; font-size:13.5px; font-weight:750; color:#3A3228; letter-spacing:-.01em;}
+  .row .mt{display:block; font-size:11.5px; font-weight:600; color:var(--ink-3); margin-top:2px;}
+  .row .badge{
+    flex:0 0 auto;
+    font-size:11px; font-weight:850;
+    border-radius:999px; padding:5px 9px;
+    background:var(--amber-soft); color:#A97716;
+    white-space:nowrap;
+  }
+  .row .badge.green{background:var(--green-soft); color:var(--green-deep);}
+  .row .badge.violet{background:var(--violet-soft); color:#6B4FBE;}
+  .row .chev{flex:0 0 auto; color:#C9B795; font-size:15px; font-weight:700;}
+
+  footer{
+    margin-top:30px; padding-top:18px;
+    border-top:1px dashed var(--line);
+    font-size:11px; line-height:1.7; color:var(--ink-3);
+    text-align:center;
+  }
+  footer .lock{font-weight:800; color:var(--ink-2);}
+
+  /* ---------- modal ---------- */
+  .backdrop{
+    position:fixed; inset:0; z-index:60;
+    background:rgba(52,42,28,.38);
+    backdrop-filter:blur(3px); -webkit-backdrop-filter:blur(3px);
+    display:flex; align-items:flex-end; justify-content:center;
+    padding:0;
+    opacity:0; pointer-events:none;
+    transition:opacity .2s ease;
+  }
+  .backdrop.open{opacity:1; pointer-events:auto;}
+  .sheet{
+    width:100%; max-width:480px;
+    max-height:88vh; overflow-y:auto;
+    background:linear-gradient(180deg,#FFFDF7,#FDF8ED);
+    border-radius:28px 28px 0 0;
+    padding:12px 20px calc(26px + env(safe-area-inset-bottom));
+    box-shadow:0 -16px 40px rgba(60,45,25,.18);
+    transform:translateY(18px);
+    transition:transform .24s cubic-bezier(.2,.8,.25,1);
+    -webkit-overflow-scrolling:touch;
+  }
+  .backdrop.open .sheet{transform:translateY(0);}
+  .grab{width:42px;height:5px;border-radius:99px;background:#E4D6BC;margin:0 auto 14px;}
+  .sheet .kicker{
+    font-size:11px; font-weight:850; letter-spacing:.06em;
+    color:var(--green-deep); text-transform:uppercase; margin-bottom:6px;
+  }
+  .sheet h3{margin:0 0 8px; font-size:20px; font-weight:850; letter-spacing:-.02em; color:#2F2820; line-height:1.3;}
+  .sheet .lead{margin:0 0 16px; font-size:13px; line-height:1.7; color:var(--ink-2); font-weight:500;}
+  .sheet .item{
+    background:#FFFDF8; border:1px solid var(--line); border-radius:16px;
+    padding:13px 14px; margin-bottom:9px;
+  }
+  .sheet .item .ih{display:flex; align-items:flex-start; justify-content:space-between; gap:10px;}
+  .sheet .item .it{font-size:13.5px; font-weight:800; color:#352D23; letter-spacing:-.01em;}
+  .sheet .item .im{font-size:11.5px; font-weight:650; color:var(--ink-3); margin-top:3px;}
+  .sheet .item .id{font-size:12px; font-weight:500; color:var(--ink-2); margin-top:7px; line-height:1.65;}
+  .sheet .item .st{
+    flex:0 0 auto; font-size:10.5px; font-weight:850; border-radius:999px;
+    padding:4px 8px; background:var(--green-soft); color:var(--green-deep); white-space:nowrap;
+  }
+  .sheet .item .st.wait{background:var(--amber-soft); color:#A97716;}
+  .sheet .item .st.todo{background:var(--violet-soft); color:#6B4FBE;}
+  .sheet .kv{display:flex; gap:10px; font-size:12.5px; line-height:1.7; margin-top:6px;}
+  .sheet .kv dt{flex:0 0 52px; font-weight:800; color:#6B5D4B;}
+  .sheet .kv dd{margin:0; color:var(--ink-2); font-weight:500;}
+  .sheet .note{
+    margin-top:14px; padding:12px 14px;
+    background:#F6F1E3; border-radius:14px;
+    font-size:11.5px; line-height:1.7; color:#6E6252; font-weight:500;
+  }
+  .sheet .close{
+    font-family:inherit; width:100%; margin-top:16px;
+    border:none; border-radius:16px; padding:14px;
+    background:#3E3629; color:#FFF9EC;
+    font-size:14px; font-weight:800; cursor:pointer;
+  }
+  .sheet .close:active{opacity:.9;}
+  .rule{height:1px; background:var(--line); margin:16px 0; border:0;}
+  .steps{counter-reset:s; margin:0; padding:0; list-style:none;}
+  .steps li{
+    counter-increment:s; position:relative;
+    padding-left:30px; margin-bottom:10px;
+    font-size:12.5px; line-height:1.65; color:var(--ink-2); font-weight:500;
+  }
+  .steps li::before{
+    content:counter(s); position:absolute; left:0; top:0;
+    width:20px;height:20px;border-radius:7px;
+    background:var(--green-soft); color:var(--green-deep);
+    font-size:11px; font-weight:850;
+    display:flex; align-items:center; justify-content:center;
+  }
+  .steps li b{color:#3A3228; font-weight:800;}
+
+  @media (min-width:560px){
+    .app{padding-top:34px;}
+    .backdrop{align-items:center; padding:24px;}
+    .sheet{border-radius:28px; max-height:82vh; padding-bottom:24px;}
+    h1{font-size:30px;}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{transition:none !important; animation:none !important;}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div>
+      <div class="brand"><span class="pdot" aria-hidden="true"></span> 피클 대시보드</div>
+      <h1>오늘, 다 <span class="accent">정상</span>이에요</h1>
+      <p class="sub" id="today">자동 점검 결과를 모아뒀어요</p>
+    </div>
+    <button class="help" id="helpBtn" aria-label="이 화면 사용법 열기">?</button>
+  </header>
+
+  <div class="chips">
+    <button class="chip c1" data-modal="monitoring"><span class="n">5</span> 활성 모니터링</button>
+    <button class="chip c2" data-modal="schedule"><span class="n">3</span> 다가오는 일정</button>
+    <button class="chip c3" data-modal="decisions"><span class="n">6</span> 결정 기다리는 중</button>
+  </div>
+
+  <p class="guide">
+    카드를 누르면 <b>기준·일정·메모</b>까지 한 번에 열려요.
+    오른쪽 위 <b>?</b>는 이 화면 사용법이에요.
+  </p>
+
+  <button class="hero" data-modal="room" aria-label="피클의 방 자세히 보기">
+    <span class="frame">
+      <picture>
+        <img src="assets/pickle-room.webp" onerror="this.onerror=null;this.src='assets/pickle-room.png'" alt="나무 책상과 책장, 화분이 있는 방에서 초록색 ㅍ 모양 피클이 노트북 앞에 앉아 있는 3D 일러스트" width="1000" height="1000">
+      </picture>
+      <span class="cap">
+        <span>
+          <span class="t">피클의 방</span><br>
+          <span class="s">지금 대기 중 · 마지막 점검 18:30</span>
+        </span>
+        <span class="go">자세히 ›</span>
+      </span>
+    </span>
+  </button>
+
+  <div class="tiles">
+    <button class="tile t1" data-modal="checks">
+      <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6.5 9.6 17 4 11.5"/></svg></span>
+      <span class="val">5<small>/5</small></span>
+      <span class="lab">오늘 점검 완료</span>
+      <span class="sm">확인 필요 0건</span>
+    </button>
+    <button class="tile t2" data-modal="monitoring">
+      <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="10.8" cy="10.8" r="6.6"/><path d="m15.8 15.8 4.2 4.2"/></svg></span>
+      <span class="val">5<small>건</small></span>
+      <span class="lab">활성 모니터링</span>
+      <span class="sm">오늘 모두 점검 완료</span>
+    </button>
+    <button class="tile t3" data-modal="schedule">
+      <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.4"/><path d="M12 7.4V12l3.4 2"/></svg></span>
+      <span class="val" id="ddayTile">D-2</span>
+      <span class="lab">가장 임박한 일정</span>
+      <span class="sm" id="ddayLab">가족 기념일 · 연말 모임</span>
+    </button>
+    <button class="tile t4" data-modal="decisions">
+      <span class="ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 20.3c-.4 0-.7-.14-1-.4C6.6 16.2 3.2 13.1 3.2 9.6 3.2 6.7 5.4 4.5 8.2 4.5c1.6 0 3 .8 3.8 2 .8-1.2 2.2-2 3.8-2 2.8 0 5 2.2 5 5.1 0 3.5-3.4 6.6-7.8 10.3-.3.26-.6.4-1 .4Z"/></svg></span>
+      <span class="val">6<small>건</small></span>
+      <span class="lab">결정·회신 대기</span>
+      <span class="sm">눌러서 하나씩 정리</span>
+    </button>
+  </div>
+
+  <section class="block">
+    <div class="sec-head">
+      <h2>다가오는 일정</h2>
+      <span class="tag">3건</span>
+    </div>
+    <div class="rows" id="scheduleRows"></div>
+  </section>
+
+  <section class="block">
+    <div class="sec-head">
+      <h2>결정·확인 기다리는 중</h2>
+      <span class="tag">6건</span>
+    </div>
+    <div class="rows" id="decisionRows"></div>
+  </section>
+
+  <footer>
+    <span class="lock">🔒 민감정보는 담지 않았어요</span><br>
+    이름·연락처·주소·계좌·금액·기관명 없이 요약 라벨만 표시합니다.<br>
+    공개 페이지이므로 누구나 볼 수 있는 내용만 있어요.
+  </footer>
+</div>
+
+<div class="backdrop" id="backdrop" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" hidden>
+  <div class="sheet" id="sheet">
+    <div class="grab" aria-hidden="true"></div>
+    <div id="sheetBody"></div>
+    <button class="close" id="closeBtn">닫기</button>
+  </div>
+</div>
+
+<script>
+const DATA = {
+  updated: "2026-12-01 18:30 KST",
+  routines: "매일 05:21 아침 브리핑 · 하트비트 수시 점검 정상 동작 중",
+  checks: [
+    { t: "자동 점검 5건", d: "활성 모니터링 5건 모두 정상 · 확인이 필요한 실패 없음", st: "정상" },
+    { t: "아침 브리핑", d: "매일 05:21 생성 · 오늘분 정상 발송", st: "정상" },
+    { t: "하트비트 점검", d: "수시로 상태 확인 중 · 마지막 점검 18:30", st: "정상" }
+  ],
+  monitoring: [
+    { t: "주 3회 블로그 초안 임시저장", m: "매주 월·수·금 07:30 · 비공개 임시저장만",
+      d: "공개 발행은 하지 않아요. 초안이 쌓이면 알려드리고, 확인 후에만 발행합니다.", st: "정상" },
+    { t: "투자 종목 방어선·목표가 알림", m: "화~토 06:30 · 기준선 이탈/회복 체크",
+      d: "정해 둔 기준선을 벗어나거나 되돌아오는지만 확인해 알려드려요. 주문은 넣지 않습니다.", st: "정상" },
+    { t: "지방세 특례 답장 감시", m: "1시간마다 확인 중",
+      d: "회신이 오면 바로 알려드립니다. 아직 답장은 없는 상태예요.", st: "확인 중" },
+    { t: "국민신문고 민원 결과 감시", m: "1시간마다 확인 중",
+      d: "처리 결과가 게시되는지 보고 있어요. 결과가 나오면 요약해서 알려드립니다.", st: "확인 중" },
+    { t: "공제회 환불 확인 알림", m: "12/24, 1/4 예정",
+      d: "환불이 반영됐는지 두 날짜에 맞춰 확인합니다. 금액은 페이지에 적지 않아요.", st: "대기" }
+  ],
+  schedule: [
+    { date: "2026-12-03", label: "12/3", dow: "(목)", t: "가족 기념일 · 연말 모임",
+      m: "저녁 일정 · 준비물 미리 챙기기",
+      d: "가족 기념일과 연말 모임이 같은 날이에요. 이동 시간을 넉넉히 잡아 두면 좋아요." },
+    { date: "2026-12-07", label: "12/7", dow: "(월)", t: "월간 보고서 제출 마감",
+      m: "제출 마감 · 초안 정리 필요",
+      d: "마감이 있는 일은 미리 끌어올려 두는 편이 좋아요. 초안을 미리 만들어 두고 마지막 날엔 확인만 하도록 준비합니다." },
+    { date: null, label: "12월 중", dow: "", t: "경차 카드 만기 갱신 필요",
+      m: "이번 달 안에 갱신 여부 결정",
+      d: "만기일 전에 갱신할지 결정해야 해요. 결정하면 진행 순서를 정리해 드립니다." }
+  ],
+  decisions: [
+    { t: "Google 계정 보안 확인", m: "오늘 오후 비밀번호 시도 차단 알림",
+      d: "평소 쓰지 않던 곳에서 로그인 시도가 있었어요. 비밀번호를 바꾸고 2단계 인증이 켜져 있는지 확인하는 걸 권합니다.",
+      st: "확인 필요", cls: "todo", k: "기준", v: "차단 알림은 24시간 안에 비밀번호 변경 권장" },
+    { t: "블로그 임시저장 초안 1편", m: "생활용품 추천 글 · 사진 추가 후 발행 대기",
+      d: "본문은 다 됐고 사진만 남았어요. 사진이 필요한 글은 사진을 받은 뒤에만 발행합니다.",
+      st: "대기", cls: "wait", k: "메모", v: "사진 확보 → 임시저장 확인 → 발행은 직접 확인 후" },
+    { t: "로봇청소기 A/S 재접수", m: "일련번호 · 증상 사진 대기",
+      d: "접수에 필요한 서류가 아직 없어 멈춰 있어요. 준비되면 다시 접수합니다.",
+      st: "대기", cls: "wait", k: "필요", v: "일련번호 / 증상 사진" },
+    { t: "경차 카드 12월 만기 갱신", m: "갱신 진행 여부",
+      d: "이번 달 안에 정하면 됩니다. 갱신하면 결제일과 혜택이 그대로 이어지는지도 함께 확인해 드려요.",
+      st: "결정", cls: "todo", k: "기준", v: "12월 안 결정 · 만기일 전 처리" },
+    { t: "투자 비중 조정 여부", m: "방어선 회복 전후 대응",
+      d: "기준선을 되찾았을 때와 이탈했을 때 대응만 정해 두면 돼요. 실제 주문은 직접 하시는 걸 전제로 정리합니다.",
+      st: "결정", cls: "todo", k: "기준", v: "회복 = 유지 / 이탈 = 관찰 후 판단" },
+    { t: "보안메일·미회신 건 정리", m: "우선순위에 따라 진행",
+      d: "답장하지 않은 보안 관련 메일을 한데 모았어요. 급한 것부터 순서대로 정리합니다.",
+      st: "대기", cls: "wait", k: "기준", v: "보안 관련은 당일, 나머지는 주간 묶음" }
+  ]
+};
+
+/* ---------- helpers ---------- */
+const $ = (s, r = document) => r.querySelector(s);
+const KST_TODAY = new Date();
+const WEEK = ["일", "월", "화", "수", "목", "금", "토"];
+
+function dday(dateStr) {
+  if (!dateStr) return null;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const [y, m, d] = dateStr.split("-").map(Number);
+  const target = new Date(y, m - 1, d);
+  const diff = Math.round((target - today) / 86400000);
+  if (diff === 0) return "D-DAY";
+  if (diff > 0) return "D-" + diff;
+  return "지남";
+}
+
+function setToday() {
+  const d = new Date();
+  $("#today").textContent =
+    d.getFullYear() + "년 " + (d.getMonth() + 1) + "월 " + d.getDate() + "일 " +
+    WEEK[d.getDay()] + "요일 · 자동 점검 정상";
+  const dated = DATA.schedule
+    .filter(s => s.date)
+    .map(s => Object.assign({}, s, { n: Math.round((new Date(s.date.slice(0,4), s.date.slice(5,7) - 1, s.date.slice(8,10)) - new Date(new Date().setHours(0,0,0,0))) / 86400000) }))
+    .filter(s => s.n >= 0)
+    .sort((a, b) => a.n - b.n);
+  if (dated.length) {
+    $("#ddayTile").textContent = dday(dated[0].date);
+    $("#ddayLab").textContent = dated[0].t;
+  }
+}
+
+function stamp(d) {
+  const dd = dday(d);
+  if (!dd || dd === "지남") return "예정";
+  return dd;
+}
+
+/* ---------- rows ---------- */
+function renderRows() {
+  const sBox = $("#scheduleRows");
+  DATA.schedule.forEach((s, i) => {
+    const b = document.createElement("button");
+    b.className = "row";
+    b.dataset.modal = "sch" + i;
+    b.innerHTML =
+      '<span class="date">' + s.label + (s.dow ? '<br>' + s.dow : '') + '</span>' +
+      '<span class="body"><span class="ttl">' + s.t + '</span>' +
+      '<span class="mt">' + s.m + '</span></span>' +
+      '<span class="badge' + (stamp(s.date).startsWith("D-") || stamp(s.date) === "D-DAY" ? '' : ' violet') + '">' +
+      stamp(s.date) + '</span><span class="chev">›</span>';
+    sBox.appendChild(b);
+  });
+
+  const dBox = $("#decisionRows");
+  DATA.decisions.forEach((d, i) => {
+    const b = document.createElement("button");
+    b.className = "row";
+    b.dataset.modal = "dec" + i;
+    b.innerHTML =
+      '<span class="body"><span class="ttl">' + d.t + '</span>' +
+      '<span class="mt">' + d.m + '</span></span>' +
+      '<span class="badge ' + (d.cls === "todo" ? "violet" : "") + '">' + d.st + '</span>' +
+      '<span class="chev">›</span>';
+    dBox.appendChild(b);
+  });
+}
+
+/* ---------- modal content ---------- */
+function itemHTML(x) {
+  const cls = x.cls || "";
+  const st = x.st ? '<span class="st ' + cls + '">' + x.st + '</span>' : "";
+  return '<div class="item">' +
+    '<div class="ih"><div><div class="it">' + x.t + '</div>' +
+    (x.m ? '<div class="im">' + x.m + '</div>' : "") + '</div>' + st + '</div>' +
+    (x.d ? '<div class="id">' + x.d + '</div>' : "") + '</div>';
+}
+
+const MODALS = {};
+
+MODALS.room = () => ({
+  kicker: "PICKLE'S ROOM",
+  title: "피클의 방",
+  lead: "제가 일하는 자리예요. 책상 위 노트북은 점검 기록, 옆의 스탠드는 지금 켜 둔 알림이에요. 창으로 들어오는 햇빛은 오늘 하루가 잘 흘러가고 있다는 뜻이에요.",
+  body:
+    '<div class="item"><div class="ih"><div><div class="it">지금 상태</div><div class="im">대기 중 · 마지막 점검 18:30</div></div><span class="st">정상</span></div>' +
+    '<div class="id">밖으로 나가는 일(메일 발송·결제·예약)은 매번 확인을 받고 움직여요. 지금은 정해 둔 점검만 조용히 돌고 있어요.</div></div>' +
+    '<div class="item"><div class="ih"><div><div class="it">오늘 한 일</div></div></div>' +
+    '<div class="id">모니터링 5건 점검 · 아침 브리핑 1회 · 결정 대기 항목 정리 6건</div></div>' +
+    '<div class="note">방 그림은 분위기를 위한 일러스트예요. 이 페이지에는 실제 사진이나 개인정보가 들어가지 않아요.</div>'
+});
+
+MODALS.checks = () => ({
+  kicker: "TODAY'S CHECK",
+  title: "오늘 점검 완료 5 / 5",
+  lead: DATA.routines,
+  body: DATA.checks.map(itemHTML).join("") +
+    '<div class="note">점검이 실패하면 이 타일이 먼저 달라져요. 숫자가 줄어들면 그건 제가 확인을 기다린다는 뜻이에요.</div>'
+});
+
+MODALS.monitoring = () => ({
+  kicker: "MONITORING",
+  title: "활성 모니터링 5건",
+  lead: "정해진 시간에 제가 조용히 확인하는 항목들이에요. 뭔가 달라지면 바로 알려드립니다.",
+  body: DATA.monitoring.map(itemHTML).join("") +
+    '<div class="note">' + DATA.routines + '</div>'
+});
+
+MODALS.schedule = () => ({
+  kicker: "UPCOMING",
+  title: "다가오는 일정 3건",
+  lead: "가까운 순서대로 모았어요. 항목을 누르면 메모가 열립니다.",
+  body: DATA.schedule.map(itemHTML).join("")
+});
+
+MODALS.decisions = () => ({
+  kicker: "NEED YOUR CALL",
+  title: "결정·확인 기다리는 중 6건",
+  lead: "제가 마음대로 정하면 안 되는 것들이에요. 하나씩 열어서 정해 주세요.",
+  body: DATA.decisions.map(itemHTML).join("") +
+    '<div class="note">돈이 나가거나, 다른 사람에게 닿거나, 되돌리기 어려운 일은 혼자 진행하지 않아요.</div>'
+});
+
+DATA.schedule.forEach((s, i) => {
+  MODALS["sch" + i] = () => ({
+    kicker: "SCHEDULE",
+    title: s.t,
+    lead: s.label + (s.dow || "") + " · " + (s.date ? stamp(s.date) : "이번 달 중"),
+    body:
+      '<div class="item"><div class="ih"><div><div class="it">메모</div></div>' +
+      '<span class="st ' + (s.date ? "" : "wait") + '">' + (s.date ? stamp(s.date) : "월 중") + '</span></div>' +
+      '<div class="id">' + s.d + '</div></div>' +
+      '<div class="item"><div class="it">미리 해 둘 일</div>' +
+      '<div class="id">' +
+      (i === 0 ? "이동 시간 확인 · 준비물은 전날 밤에 챙겨두기" :
+       i === 1 ? "초안 미리 작성 → 마감 전날 최종 확인만 남기기" :
+       "갱신 여부 결정 → 필요 서류 확인 → 갱신 처리") +
+      '</div></div>' +
+      '<div class="note">일정 알림은 전날 저녁과 당일 아침에 한 번씩 드려요.</div>'
+  });
+});
+
+DATA.decisions.forEach((d, i) => {
+  MODALS["dec" + i] = () => ({
+    kicker: "YOUR CALL",
+    title: d.t,
+    lead: d.m,
+    body:
+      '<div class="item"><div class="ih"><div><div class="it">상황</div></div>' +
+      '<span class="st ' + (d.cls || "") + '">' + d.st + '</span></div>' +
+      '<div class="id">' + d.d + '</div></div>' +
+      '<div class="item"><div class="it">' + d.k + '</div>' +
+      '<div class="id">' + d.v + '</div></div>' +
+      '<div class="note">결정해 주시면 그대로 진행하고, 진행 전에 한 번 더 확인을 받아요.</div>'
+  });
+});
+
+MODALS.help = () => ({
+  kicker: "HOW TO USE",
+  title: "이 화면 사용법",
+  lead: "제 상태를 한 화면에 모아 둔 페이지예요. 누르면 자세한 기준과 메모가 열립니다.",
+  body:
+    '<ol class="steps">' +
+    '<li><b>위쪽 알약 3개</b>는 지금 돌고 있는 일의 묶음이에요. 누르면 목록이 열립니다.</li>' +
+    '<li><b>가운데 큰 카드</b>는 제 방이에요. 지금 상태와 오늘 한 일을 보여줍니다.</li>' +
+    '<li><b>아래 2×2 타일</b>은 점검 결과·모니터링·가장 임박한 일정·결정 대기를 요약한 숫자예요.</li>' +
+    '<li><b>목록의 항목</b>을 누르면 그 일의 기준과 메모, 다음에 할 일이 열립니다.</li>' +
+    '<li>오른쪽 위 <b>?</b>를 누르면 언제든 이 안내가 다시 열립니다.</li>' +
+    '</ol>' +
+    '<hr class="rule">' +
+    '<div class="item"><div class="it">이 페이지에 없는 것</div>' +
+    '<div class="id">이름·연락처·주소·계좌번호·정확한 금액·기관명·이메일은 넣지 않았어요. 공개 페이지라 누구나 볼 수 있기 때문이에요. 자세한 내용은 앱에서 확인해 주세요.</div></div>' +
+    '<div class="note">마지막 업데이트 · ' + DATA.updated + '</div>'
+});
+
+/* ---------- modal open/close ---------- */
+const backdrop = $("#backdrop");
+const sheet = $("#sheet");
+const sheetBody = $("#sheetBody");
+let lastFocus = null;
+
+function openModal(key) {
+  const make = MODALS[key];
+  if (!make) return;
+  const m = make();
+  lastFocus = document.activeElement;
+  sheetBody.innerHTML =
+    '<div class="kicker">' + m.kicker + '</div>' +
+    '<h3 id="sheetTitle">' + m.title + '</h3>' +
+    '<p class="lead">' + m.lead + '</p>' + m.body;
+  backdrop.hidden = false;
+  requestAnimationFrame(() => backdrop.classList.add("open"));
+  document.body.style.overflow = "hidden";
+  sheet.scrollTop = 0;
+  $("#closeBtn").focus({ preventScroll: true });
+}
+
+function closeModal() {
+  backdrop.classList.remove("open");
+  document.body.style.overflow = "";
+  setTimeout(() => { backdrop.hidden = true; }, 220);
+  if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true });
+}
+
+document.addEventListener("click", (e) => {
+  const t = e.target.closest("[data-modal]");
+  if (t) { e.preventDefault(); openModal(t.dataset.modal); }
+});
+$("#helpBtn").addEventListener("click", () => openModal("help"));
+$("#closeBtn").addEventListener("click", closeModal);
+backdrop.addEventListener("click", (e) => { if (e.target === backdrop) closeModal(); });
+document.addEventListener("keydown", (e) => {
+  if (e.key === "Escape" && !backdrop.hidden) closeModal();
+});
+
+setToday();
+renderRows();
+</script>
+</body>
+</html>
